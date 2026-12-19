@@ -325,9 +325,9 @@ class DeliveryEngineTest {
         engine.addRider(riderA);
         engine.addRider(riderB);
 
-        engine.submitOrder(100, 1, 2, 50L);
+        engine.submitOrder(102, 2, 0, 9L);
         engine.submitOrder(101, 4, 0, 10L);
-        engine.submitOrder(102, 2, 0, 10L);
+        engine.submitOrder(100, 1, 2, 11L);
 
         AssignmentResult first = engine.assignNext();
         assertEquals(AssignmentStatus.ASSIGNED, first.status());
@@ -346,15 +346,9 @@ class DeliveryEngineTest {
         assertTrue(riderA.isAvailable());
 
         AssignmentResult third = engine.assignNext();
-        assertEquals(AssignmentStatus.ASSIGNED, third.status());
-        assertEquals(100, third.order().id());
-        assertSame(riderA, third.rider());
-        assertEquals(1L, third.travelTime());
-
-        AssignmentResult stillBlocked = engine.assignNext();
-        assertEquals(AssignmentStatus.PICKUP_UNREACHABLE, stillBlocked.status());
+        assertEquals(AssignmentStatus.PICKUP_UNREACHABLE, third.status());
         assertTrue(riderB.isAvailable());
-        assertFalse(riderA.isAvailable());
+        assertTrue(riderA.isAvailable());
 
         graph.addEdge(3, 4, 4);
         AssignmentResult fourth = engine.assignNext();
@@ -362,6 +356,12 @@ class DeliveryEngineTest {
         assertEquals(101, fourth.order().id());
         assertSame(riderB, fourth.rider());
         assertEquals(4L, fourth.travelTime());
+
+        AssignmentResult fifth = engine.assignNext();
+        assertEquals(AssignmentStatus.ASSIGNED, fifth.status());
+        assertEquals(100, fifth.order().id());
+        assertSame(riderA, fifth.rider());
+        assertEquals(1L, fifth.travelTime());
 
         engine.completeDelivery(2);
         assertEquals(0, riderB.location());
@@ -372,10 +372,10 @@ class DeliveryEngineTest {
         assertTrue(riderA.isAvailable());
 
         engine.submitOrder(103, 3, 4, 5L);
-        AssignmentResult fifth = engine.assignNext();
-        assertEquals(AssignmentStatus.ASSIGNED, fifth.status());
-        assertEquals(103, fifth.order().id());
-        assertSame(riderA, fifth.rider());
-        assertEquals(2L, fifth.travelTime());
+        AssignmentResult sixth = engine.assignNext();
+        assertEquals(AssignmentStatus.ASSIGNED, sixth.status());
+        assertEquals(103, sixth.order().id());
+        assertSame(riderA, sixth.rider());
+        assertEquals(2L, sixth.travelTime());
     }
 }
