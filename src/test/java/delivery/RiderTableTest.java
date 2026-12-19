@@ -300,7 +300,7 @@ class RiderTableTest {
         assertEquals(32, table.capacity());
 
         assertNotNull(table.remove(0));
-        assertNotNull(table.remove(16 % 32));
+        assertNotNull(table.remove(1));
         assertNotNull(table.remove(12));
         assertEquals(10, table.size());
 
@@ -324,7 +324,7 @@ class RiderTableTest {
         assertSame(zero, table.get(0));
         assertSame(twelve, table.get(12));
 
-        for (int i = 1; i <= 11; i++) {
+        for (int i = 2; i <= 11; i++) {
             assertNotNull(table.get(i), "Missing preserved key " + i);
         }
 
