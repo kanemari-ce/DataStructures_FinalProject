@@ -1,4 +1,4 @@
-﻿package delivery;
+package delivery;
 
 import org.junit.jupiter.api.Test;
 
@@ -244,14 +244,15 @@ class DijkstraTest {
         assertEquals(expectedSource, result.source());
         assertEquals(expectedNodeCount, result.nodeCount());
         for (int node = 0; node < expectedNodeCount; node++) {
-            assertEquals(reachable[node], result.reachable(node), "reachability mismatch at node " + node);
-            assertEquals(previous[node], result.previousOf(node), "previous mismatch at node " + node);
-            if (reachable[node]) {
-                assertEquals(distances[node], result.distanceTo(node), "distance mismatch at node " + node);
-                assertArrayEquals(paths[node], result.pathTo(node), "path mismatch at node " + node);
+            final int target = node;
+            assertEquals(reachable[target], result.reachable(target), "reachability mismatch at node " + target);
+            assertEquals(previous[target], result.previousOf(target), "previous mismatch at node " + target);
+            if (reachable[target]) {
+                assertEquals(distances[target], result.distanceTo(target), "distance mismatch at node " + target);
+                assertArrayEquals(paths[target], result.pathTo(target), "path mismatch at node " + target);
             } else {
-                assertThrows(NoRouteException.class, () -> result.distanceTo(node));
-                assertThrows(NoRouteException.class, () -> result.pathTo(node));
+                assertThrows(NoRouteException.class, () -> result.distanceTo(target));
+                assertThrows(NoRouteException.class, () -> result.pathTo(target));
             }
         }
     }
@@ -263,18 +264,19 @@ class DijkstraTest {
         assertEquals(graph.nodeCount(), scan.nodeCount());
 
         for (int node = 0; node < graph.nodeCount(); node++) {
-            assertEquals(heap.reachable(node), scan.reachable(node), "reachability differs at node " + node);
-            assertEquals(heap.previousOf(node), scan.previousOf(node), "previous differs at node " + node);
-            if (heap.reachable(node)) {
-                assertEquals(heap.distanceTo(node), scan.distanceTo(node), "distance differs at node " + node);
-                assertArrayEquals(heap.pathTo(node), scan.pathTo(node), "path differs at node " + node);
-                assertValidPath(graph, heap, node, heap.distanceTo(node));
-                assertValidPath(graph, scan, node, scan.distanceTo(node));
+            final int target = node;
+            assertEquals(heap.reachable(target), scan.reachable(target), "reachability differs at node " + target);
+            assertEquals(heap.previousOf(target), scan.previousOf(target), "previous differs at node " + target);
+            if (heap.reachable(target)) {
+                assertEquals(heap.distanceTo(target), scan.distanceTo(target), "distance differs at node " + target);
+                assertArrayEquals(heap.pathTo(target), scan.pathTo(target), "path differs at node " + target);
+                assertValidPath(graph, heap, target, heap.distanceTo(target));
+                assertValidPath(graph, scan, target, scan.distanceTo(target));
             } else {
-                assertThrows(NoRouteException.class, () -> heap.distanceTo(node));
-                assertThrows(NoRouteException.class, () -> heap.pathTo(node));
-                assertThrows(NoRouteException.class, () -> scan.distanceTo(node));
-                assertThrows(NoRouteException.class, () -> scan.pathTo(node));
+                assertThrows(NoRouteException.class, () -> heap.distanceTo(target));
+                assertThrows(NoRouteException.class, () -> heap.pathTo(target));
+                assertThrows(NoRouteException.class, () -> scan.distanceTo(target));
+                assertThrows(NoRouteException.class, () -> scan.pathTo(target));
             }
         }
     }
@@ -287,18 +289,19 @@ class DijkstraTest {
         assertEquals(graph.nodeCount(), scan.nodeCount());
 
         for (int node = 0; node < graph.nodeCount(); node++) {
-            assertEquals(heap.reachable(node), scan.reachable(node), "reachability differs at node " + node);
-            if (heap.reachable(node)) {
-                assertEquals(heap.distanceTo(node), scan.distanceTo(node), "distance differs at node " + node);
-                assertValidPath(graph, heap, node, heap.distanceTo(node));
-                assertValidPath(graph, scan, node, scan.distanceTo(node));
+            final int target = node;
+            assertEquals(heap.reachable(target), scan.reachable(target), "reachability differs at node " + target);
+            if (heap.reachable(target)) {
+                assertEquals(heap.distanceTo(target), scan.distanceTo(target), "distance differs at node " + target);
+                assertValidPath(graph, heap, target, heap.distanceTo(target));
+                assertValidPath(graph, scan, target, scan.distanceTo(target));
             } else {
-                assertEquals(-1, heap.previousOf(node));
-                assertEquals(-1, scan.previousOf(node));
-                assertThrows(NoRouteException.class, () -> heap.distanceTo(node));
-                assertThrows(NoRouteException.class, () -> heap.pathTo(node));
-                assertThrows(NoRouteException.class, () -> scan.distanceTo(node));
-                assertThrows(NoRouteException.class, () -> scan.pathTo(node));
+                assertEquals(-1, heap.previousOf(target));
+                assertEquals(-1, scan.previousOf(target));
+                assertThrows(NoRouteException.class, () -> heap.distanceTo(target));
+                assertThrows(NoRouteException.class, () -> heap.pathTo(target));
+                assertThrows(NoRouteException.class, () -> scan.distanceTo(target));
+                assertThrows(NoRouteException.class, () -> scan.pathTo(target));
             }
         }
     }
