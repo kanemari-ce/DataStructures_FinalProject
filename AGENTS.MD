@@ -20,13 +20,13 @@ CpE 211 final project: a delivery routing engine in Java. Nodes are intersection
 ## Project Structure
 - src/main/java: core implementations and the engine
 - src/test/java: JUnit tests
-- Root docs on disk: README.md, AGENTS.MD, ARCHITECTURE.md, PROMPTS.md
-- Root docs planned/pending: BENCHMARK.md
+- Root docs on disk: README.md, AGENTS.MD, ARCHITECTURE.md, BENCHMARK.md, PROMPTS.md
 
 ## Build and Test Commands
 - Build: `mvn compile`
 - Run all tests: `mvn test`
 - Run one test class: `mvn -Dtest=OrderMinHeapTest test`
+- Run benchmark: `mvn test-compile` then `java -cp "target/classes;target/test-classes" delivery.BenchmarkRunner`
 
 ## Design Decisions (Standing Rules)
 

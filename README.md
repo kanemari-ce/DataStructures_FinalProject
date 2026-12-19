@@ -29,6 +29,19 @@ BUILD SUCCESS
 
 Per-class counts: `DeliveryEngineTest` 11, `DijkstraTest` 8, `NodeMinHeapTest` 12, `OrderMinHeapTest` 13, `RiderTableTest` 13, `SetupTest` 1, `WeightedGraphTest` 13.
 
+## Benchmarks
+
+Exact compile/run commands:
+
+```bash
+mvn test-compile
+java -cp "target/classes;target/test-classes" delivery.BenchmarkRunner
+```
+
+`src/test/java/delivery/BenchmarkRunner.java` maps to Maven's `tests/` source layout; it has no `@Test` methods, so Surefire does not run it with `mvn test`.
+
+See [BENCHMARK.md](BENCHMARK.md) for the raw printed output and analysis.
+
 ## Architecture Summary
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for design trade-offs and Big-O analysis.
@@ -61,6 +74,5 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for design trade-offs and Big-O analysis.
 - [README.md](README.md)
 - [AGENTS.MD](AGENTS.MD)
 - [ARCHITECTURE.md](ARCHITECTURE.md)
+- [BENCHMARK.md](BENCHMARK.md)
 - [PROMPTS.md](PROMPTS.md)
-
-`BENCHMARK.md` is planned/pending and is not yet present on disk.
