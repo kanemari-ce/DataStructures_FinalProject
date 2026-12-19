@@ -4,7 +4,7 @@
 
 - **What the app does:** This is a Java delivery routing engine. Intersections and hubs are numbered nodes, and one-way roads are directed edges weighted by travel time in whole minutes (which can change with traffic). Orders have an ID, pickup node, drop-off node, deadline, and arrival order. Riders have an ID, a current location, and a status (available or busy), and each rider can carry only one order at a time.
 
-- **How assignments work:** There is no clock or live simulation. Calling `assignNext()` assigns just one waiting order—the one with the earliest deadline (ties go to whichever arrived first)—to the closest available rider (ties go to the lower rider ID), then stops. A rider becomes available again only when `completeDelivery(riderId)` is called, which also moves the rider to that order's drop-off node.
+- **How assignments work:** There is no clock or live simulation. Calling `assignNext()` assigns just one waiting order—the one with the earliest deadline (ties go to whichever arrived first)—to the closest available rider (ties go to the lower rider ID), then stops. A rider becomes available again only when `completeDelivery(riderId)` is called, which also moves the rider to that order's drop-off node. The immutable result is built through static factories and exposes `public AssignmentStatus status()`, `public boolean assigned()`, `order()`, `rider()` and `travelTime()`.
 
 - **Core rules:** The map is created with a fixed number of nodes (`0` to `V - 1`). All IDs and road weights are `int`, while total distances, deadlines, and arrival order are `long` so values stay exact without decimal rounding issues. Zero-minute roads are allowed, while negative weights, self-loops (a road from a node to itself), and invalid node IDs are rejected. All core data structures must be built from scratch using arrays and custom node classes, without `java.util` collections (like `HashMap` or `PriorityQueue`), streams, or third-party libraries.
 
@@ -13,10 +13,10 @@
 
 ### Design A (Chosen): Adjacency List + Binary Min-Heaps + Separate-Chaining Hash Table
 
-- **Road map (`WeightedGraph`):** Uses an adjacency list—an array of size `V`, where each slot holds a linked chain of `Edge` objects (`to`, `weight`, `next`) for only the roads that actually leave that intersection. No memory is wasted on missing roads. Duplicate directed edges overwrite the existing weight, and one-way routing from riders to a pickup uses `reversed()` to build a temporary flipped copy of the map.
+- **Road map (`WeightedGraph`):** Uses an adjacency list—an array of size `V`, where each slot holds a linked chain of `Edge` objects (`to`, `weight`, `next`) for only the roads that actually leave that intersection. No memory is wasted on missing roads. Duplicate directed edges overwrite the existing weight, and one-way routing from riders to a pickup uses `reversed()` to build a temporary flipped copy of the map. Public accessors are `public int edgeCount()` and `public Edge edgesFrom(int node)`.
 - **Order queue (`OrderMinHeap`):** A binary min-heap stored inside an array of `Order` objects that doubles when full. It keeps the order with the earliest deadline at the top (ties go to the lower arrival order) so adding or pulling the next order stays fast even when thousands of orders are waiting.
-- **Routing helper (`NodeMinHeap`) and `Dijkstra`:** Heap-based Dijkstra uses a separate primitive min-heap holding `(node, dist)` pairs with lazy insertion. When a faster path to an intersection is found, Dijkstra simply inserts the new pair instead of searching the heap to update the old one; later, it checks `peekMinDist()` before removing an entry and skips any outdated ("stale") entry. An array-scan version of Dijkstra is also included behind the same `DijkstraResult` return type for benchmarking.
-- **Rider lookup (`RiderTable`):** A custom separate-chaining hash table mapping `int` rider IDs to `Rider` objects using `RiderNode` chains (no generics). It picks a bucket with `Math.floorMod(key, capacity)` so IDs always map to a valid index, starts at a default capacity of `16` (with a constructor option for custom sizes), and doubles its buckets whenever inserting a new key would push the load over `0.75` (`(size + 1) * 4 > capacity * 3`). Overwriting an existing key never resizes, and the table never shrinks. A separate `OrderTable` is intentionally skipped because orders are never looked up or canceled by ID.
+- **Routing helper (`NodeMinHeap`) and `Dijkstra`:** `Dijkstra.shortestPathsHeap(WeightedGraph, int)` uses a separate primitive min-heap holding `(node, distance)` pairs with lazy insertion. When a faster path to an intersection is found, Dijkstra simply inserts the new pair instead of searching the heap to update the old one; later, it checks `peekMinDist()` before removing an entry and skips any outdated ("stale") entry. `Dijkstra.shortestPathsArrayScan(WeightedGraph, int)` is also included for benchmarking. Both return `DijkstraResult`, which stores private `long[] distances` and `int[] previous` arrays and exposes `source()`, `nodeCount()`, `reachable(int target)`, `distanceTo(int target)`, `public int previousOf(int target)` and `pathTo(int target)`.
+- **Rider lookup (`RiderTable`):** A custom separate-chaining hash table mapping `int` rider IDs to `Rider` objects using `RiderNode` chains (no generics). It picks a bucket with `Math.floorMod(key, capacity)` so IDs always map to a valid index, starts at a default capacity of `16` (with a constructor option for custom sizes), and doubles its buckets whenever inserting a new key would push the load over `0.75` (`(size + 1) * 4 > capacity * 3`). Overwriting an existing key never resizes, and the table never shrinks. Package-private `isValidState()` checks bucket integrity for tests. A separate `OrderTable` is intentionally skipped because orders are never looked up or canceled by ID.
 
 ### Design B (Alternative): Adjacency Matrix + Unsorted Arrays
 
@@ -31,7 +31,7 @@ Notation:
 - `V` = number of intersections (nodes)
 - `E` = number of one-way roads (directed edges)
 - `O` = number of waiting orders
-- `R` = number of registered riders
+- `R` = number of registered riders. Inline `RiderTable.java` lookup comments reuse `R` for the current bucket-chain length; that length is always bounded above by the total rider count.
 - `C` = number of buckets in `RiderTable`
 
 ### Time Complexity
@@ -46,7 +46,10 @@ Notation:
 | Edge add / update / remove | `O(outDegree(u))` (`O(V)` worst) | `O(1)` |
 | Routing — heap-based Dijkstra | `O((V + E) log V)` | N/A |
 | Routing — array-scan Dijkstra | `O(V^2 + E)` = `O(V^2)` | `O(V^2)` |
-| Full `assignNext()` (worst case, with routing) | `O(C + R + (V + E) log V + log O)` | `O(O + R + V^2)` |
+| Full `assignNext()` expected (with routing) | `O(C + R + (V + E) log V + log O)` | `O(O + R + V^2)` |
+| Full `assignNext()` worst case, single-bucket collision | `O(C + R^2 + (V + E) log V + log O)` | `O(O + R + V^2)` |
+
+Note on inline code comments: `DeliveryEngine.java` uses shorter comments than this table. `submitOrder` says `n` instead of `O`; `assignNext` omits `+ log O` for `extractMin()`; and `hasAvailableRider` lists `O(C + R)` expected / `O(C + R^2)` worst-case even though `riderTable.keys()` already performs the `O(C)` bucket scan inside `assignNext()`. The table above is the defense-ready accounting.
 
 ### Space Complexity
 

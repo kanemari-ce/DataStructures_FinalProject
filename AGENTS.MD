@@ -19,8 +19,9 @@ CpE 211 final project: a delivery routing engine in Java. Nodes are intersection
 
 ## Project Structure
 - src/main/java: core implementations and the engine
-- src/test/java: JUnit tests, data generator and benchmarks
-- README.md, ARCHITECTURE.md, BENCHMARK.md, PROMPTS.md at the root
+- src/test/java: JUnit tests
+- Root docs on disk: README.md, AGENTS.MD, ARCHITECTURE.md, PROMPTS.md
+- Root docs planned/pending: BENCHMARK.md
 
 ## Build and Test Commands
 - Build: `mvn compile`
@@ -57,16 +58,17 @@ CpE 211 final project: a delivery routing engine in Java. Nodes are intersection
 - `updateEdgeWeight(u, v, weight)` throws `IllegalArgumentException` when the edge is missing.
 - `removeEdge(u, v)` returns `true` when an edge was removed and `false` otherwise.
 - `reversed()` returns a graph with every directed edge reversed.
+- `public int edgeCount()` returns the number of stored directed edges; `public Edge edgesFrom(int node)` returns the outgoing `Edge` chain for a valid node.
 - Self-loops, negative weights and invalid node IDs throw `IllegalArgumentException`.
 - Validation order is invalid node IDs, self-loop, then negative weight; validation happens before any change.
 - Zero-weight edges are allowed.
 
 ### Dijkstra Rules
-- Provide both a heap-based and an array-scan Dijkstra implementation.
+- Provide `Dijkstra.shortestPathsHeap(WeightedGraph, int)` and `Dijkstra.shortestPathsArrayScan(WeightedGraph, int)`.
 - Both Dijkstra versions return `DijkstraResult`.
-- `DijkstraResult` stores private `long[] dist`, where `Long.MAX_VALUE` means unreachable.
-- `DijkstraResult` stores private `int[] prev`, where `-1` means no predecessor.
-- `DijkstraResult` exposes `source()`, `nodeCount()`, `reachable(node)`, `distanceTo(node)` and `pathTo(node)`.
+- `DijkstraResult` stores private `long[] distances`, where `Long.MAX_VALUE` means unreachable.
+- `DijkstraResult` stores private `int[] previous`, where `-1` means no predecessor.
+- `DijkstraResult` exposes `source()`, `nodeCount()`, `reachable(int target)`, `distanceTo(int target)`, `public int previousOf(int target)` and `pathTo(int target)`.
 - `distanceTo(node)` and `pathTo(node)` throw `NoRouteException`, an unchecked exception, when the node is unreachable.
 - Invalid node IDs passed to `DijkstraResult` methods throw `IllegalArgumentException`.
 - Relax only when `dist[u] + w < dist[v]`.
@@ -90,7 +92,7 @@ CpE 211 final project: a delivery routing engine in Java. Nodes are intersection
 - Double capacity when `size * 4 > capacity * 3` after inserting a new key.
 - Overwriting an existing key never resizes.
 - Never shrink capacity.
-- Operations: `put`, `get`, `containsKey`, `remove`, `size`, `isEmpty`, `capacity` and `keys()`.
+- Operations: `put`, `get`, `containsKey`, `remove`, `size`, `isEmpty`, `capacity`, `keys()` and package-private `isValidState()`.
 
 ### Arrival Order Rules
 - Arrival order is a `long` sequence number assigned by the engine on submit, starting at `0`.
@@ -100,7 +102,7 @@ CpE 211 final project: a delivery routing engine in Java. Nodes are intersection
 - Assignment is a single operation, not a time-aware simulation.
 - `assignNext()` returns an immutable `AssignmentResult`.
 - `AssignmentStatus` values are `ASSIGNED`, `NO_ORDERS`, `NO_AVAILABLE_RIDER` and `PICKUP_UNREACHABLE`.
-- `AssignmentResult` objects are built through static factories.
+- `AssignmentResult` objects are built through static factories and expose `public AssignmentStatus status()` and `public boolean assigned()`.
 - `order()`, `rider()` and `travelTime()` throw `IllegalStateException` unless the status is `ASSIGNED`.
 - `assignNext()` checks in this order: empty heap, then no available rider while skipping Dijkstra, then one Dijkstra from the pickup on the reversed graph.
 - Rider ties go to the lower rider ID.
